@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PID QUIZ · COP30</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Nabla&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --orange: #e85d04;
+            --orange-glow: rgba(232, 93, 4, 0.45);
+            --green-dark: #2d6a4f;
+            --green-mid: #40916c;
+            --green-glow: rgba(64, 145, 108, 0.5);
+            --bg-deep: #0d1b2a;
+            --bg-mid: #1a2f4a;
+            --bg-green: #1a3a2a;
+            --white: #ffffff;
+            --white-70: rgba(255,255,255,0.70);
+            --white-15: rgba(255,255,255,0.15);
+            --white-08: rgba(255,255,255,0.08);
+        }
+
+        body {
+            font-family: 'Pixelify Sans', sans-serif;
+            background: linear-gradient(135deg, #0d1b2a 0%, #1a2f4a 40%, #0f2336 70%, #1a3a2a 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: var(--white);
+        }
+
+        /* ── PARTÍCULAS ── */
+        .particles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(100, 200, 120, 0.18);
+            animation: floatUp linear infinite;
+        }
+        .particle:nth-child(1){width:6px;height:6px;left:10%;animation-duration:12s;top:80%}
+        .particle:nth-child(2){width:4px;height:4px;left:25%;animation-duration:15s;animation-delay:2s;top:90%}
+        .particle:nth-child(3){width:8px;height:8px;left:40%;animation-duration:10s;animation-delay:4s;top:85%}
+        .particle:nth-child(4){width:3px;height:3px;left:55%;animation-duration:18s;animation-delay:1s;top:95%}
+        .particle:nth-child(5){width:5px;height:5px;left:68%;animation-duration:13s;animation-delay:6s;top:88%}
+        .particle:nth-child(6){width:7px;height:7px;left:78%;animation-duration:16s;animation-delay:3s;top:92%}
+        @keyframes floatUp {
+            0%   { transform:translateY(0) scale(1);   opacity:0 }
+            10%  { opacity:1 }
+            90%  { opacity:0.6 }
+            100% { transform:translateY(-110vh) scale(0.5); opacity:0 }
+        }
+
+        /* ── OVERLAY BASE ── */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 1.5rem;
+            background: rgba(13, 27, 42, 0.85);
+            backdrop-filter: blur(10px);
+        }
+        .overlay-screen.active { display: flex; }
+
+        /* ── CONTAGEM REGRESSIVA ── */
+        #telaContagem {
+            z-index: 200;
+        }
+        .contagem-num {
+            font-family: 'Nabla', system-ui;
+            font-size: 9rem;
+            color: var(--orange);
+            text-shadow: 0 0 40px var(--orange-glow);
+            animation: pulseBig 0.6s ease-in-out;
+            line-height: 1;
+        }
+        @keyframes pulseBig {
+            0%   { transform: scale(0.5); opacity:0 }
+            60%  { transform: scale(1.1) }
+            100% { transform: scale(1);  opacity:1 }
+        }
+        .contagem-label {
+            font-size: 14px;
+            letter-spacing: 4px;
+            color: var(--white-70);
+            text-transform: uppercase;
+            margin-top: 0.5rem;
+        }
+        .btn-jogar-agora {
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 32px;
+            background: var(--orange);
+            border: 2px solid var(--orange);
+            border-radius: 6px;
+            color: var(--white);
+            font-family: 'Pixelify Sans', sans-serif;
+            font-size: 14px;
+            letter-spacing: 3px;
+            cursor: pointer;
+            box-shadow: 0 0 24px var(--orange-glow);
+            transition: background 0.3s, color 0.3s, transform 0.2s;
+        }
+        .btn-jogar-agora:hover {
+            background: transparent;
+            color: var(--orange);
+            transform: translateY(-2px);
+        }
+        .btn-jogar-agora .leaf { font-size: 22px; }
+
+        /* ── PAUSA ── */
+        #telaPausa .pause-card {
+            background: linear-gradient(145deg, #1a2f4a, #0f2336);
+            border: 1px solid rgba(232, 93, 4, 0.4);
+            border-radius: 16px;
+            padding: 2rem 2.5rem;
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            box-shadow: 0 0 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.05);
+            position: relative;
+        }
+        .pause-title {
+            font-size: 32px;
+            color: var(--white);
+            letter-spacing: 4px;
+        }
+        .pause-title span { color: var(--orange); }
+        .pause-emoji { font-size: 56px; }
+        .pause-btns { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; }
+        .pause-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            background: var(--white-08);
+            border: 1px solid var(--white-15);
+            border-radius: 8px;
+            color: var(--white);
+            font-family: 'Pixelify Sans', sans-serif;
+            font-size: 13px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+        .pause-btn:hover { background: var(--orange); border-color: var(--orange); transform: translateX(4px); }
+        .pause-btn.danger:hover { background: #c1121f; border-color: #c1121f; }
+        .pause-btn .icon { font-size: 18px; }
+
+        /* ── DERROTA ── */
+        #telaDerrota { background: rgba(13, 27, 42, 0.92); }
+        .defeat-rain {
+            position: absolute;
+            inset: 0;
+            background-image: url('https://media.geeksforgeeks.org/wp-content/uploads/20200828184719/rain-300x300.png');
+            animation: rainAnim 0.4s linear infinite;
+            opacity: 0.25;
+            pointer-events: none;
+        }
+        @keyframes rainAnim {
+            0%   { background-position: 0 0 }
+            100% { background-position: 9% 90% }
+        }
+        .defeat-card {
+            position: relative;
+            z-index: 2;
+            background: linear-gradient(145deg, #1a0a0a, #2a1010);
+            border: 1px solid rgba(220, 60, 60, 0.5);
+            border-radius: 16px;
+            padding: 2.5rem 3rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 0 60px rgba(220,60,60,0.3);
+        }
+        .defeat-title {
+            font-size: 42px;
+            letter-spacing: 6px;
+            color: #ff4444;
+            text-shadow: 0 0 20px rgba(255,68,68,0.6);
+        }
+        .defeat-emoji { font-size: 70px; animation: sway 2s ease-in-out infinite; }
+        @keyframes sway {
+            0%,100% { transform: rotate(-5deg) }
+            50%      { transform: rotate(5deg) }
+        }
+        .defeat-score {
+            font-size: 16px;
+            color: var(--white-70);
+            letter-spacing: 2px;
+        }
+        .defeat-score strong { color: var(--white); font-size: 28px; display: block; margin-top: 4px; }
+        .defeat-btns { display: flex; gap: 1rem; margin-top: 0.5rem; }
+        .result-btn {
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-family: 'Pixelify Sans', sans-serif;
+            font-size: 13px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.25s;
+            border: 2px solid;
+        }
+        .result-btn.primary   { background: var(--orange); border-color: var(--orange); color: var(--white); }
+        .result-btn.primary:hover { background: transparent; color: var(--orange); }
+        .result-btn.secondary { background: transparent; border-color: var(--white-15); color: var(--white-70); }
+        .result-btn.secondary:hover { border-color: var(--white); color: var(--white); }
+
+        /* ── SUCESSO ── */
+        #telaSucesso { background: rgba(13, 27, 42, 0.90); }
+        .success-card {
+            position: relative;
+            z-index: 2;
+            background: linear-gradient(145deg, #0d2a1a, #1a3a2a);
+            border: 1px solid rgba(72, 199, 116, 0.5);
+            border-radius: 16px;
+            padding: 2.5rem 3rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 0 60px rgba(72,199,116,0.25);
+        }
+        .success-title {
+            font-size: 38px;
+            letter-spacing: 5px;
+            color: #48c774;
+            text-shadow: 0 0 20px rgba(72,199,116,0.6);
+        }
+        .success-emoji { font-size: 70px; animation: bounce 1.2s ease-in-out infinite; }
+        @keyframes bounce {
+            0%,100% { transform: translateY(0) }
+            50%      { transform: translateY(-14px) }
+        }
+        .success-score strong { color: #48c774; font-size: 28px; display: block; margin-top: 4px; }
+        .success-score { font-size: 16px; color: var(--white-70); letter-spacing: 2px; }
+
+        /* ── CONTAINER PRINCIPAL DO QUIZ ── */
+        #telaQuiz {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 720px;
+            padding: 2rem 1rem;
+        }
+
+        /* Header: progresso + timer */
+        .quiz-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .progress-bar-wrap {
+            flex: 1;
+            height: 6px;
+            background: var(--white-08);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--green-dark), var(--green-mid));
+            border-radius: 99px;
+            transition: width 0.6s ease;
+        }
+        .question-counter {
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: var(--white-70);
+            white-space: nowrap;
+        }
+
+        /* Timer circular */
+        .timer-wrap {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            flex-shrink: 0;
+        }
+        .timer-svg { transform: rotate(-90deg); }
+        .timer-track { fill: none; stroke: var(--white-08); stroke-width: 4; }
+        .timer-ring  {
+            fill: none;
+            stroke: var(--green-mid);
+            stroke-width: 4;
+            stroke-linecap: round;
+            stroke-dasharray: 138;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 1s linear, stroke 0.3s;
+        }
+        .timer-ring.warn { stroke: var(--orange); }
+        .timer-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--white);
+        }
+        .timer-text.warn { color: var(--orange); animation: tremer 0.25s linear infinite; }
+        @keyframes tremer {
+            0%   { transform: translate(0) }
+            25%  { transform: translate(-2px,2px) }
+            75%  { transform: translate(2px,-2px) }
+            100% { transform: translate(0) }
+        }
+
+        /* Balão da pergunta */
+        .question-bubble {
+            position: relative;
+            width: 100%;
+            background: rgba(255,255,255,0.96);
+            color: #0d1b2a;
+            border-radius: 20px;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+            text-align: center;
+        }
+        .question-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 10px solid transparent;
+            border-top-color: rgba(255,255,255,0.96);
+        }
+        .question-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+        .question-nivel {
+            font-size: 10px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border-radius: 99px;
+            background: rgba(232,93,4,0.12);
+            color: var(--orange);
+            font-weight: 700;
+        }
+        .question-num {
+            font-size: 10px;
+            letter-spacing: 3px;
+            color: rgba(13,27,42,0.45);
+        }
+        .question-text {
+            font-family: 'Pixelify Sans', sans-serif;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            color: #0d1b2a;
+        }
+
+        /* Grid de alternativas */
+        .alternativas-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            width: 100%;
+        }
+        .alt-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem 1.2rem;
+            background: var(--white-08);
+            border: 1px solid var(--white-15);
+            border-radius: 10px;
+            color: var(--white);
+            font-family: 'Pixelify Sans', sans-serif;
+            font-size: 13px;
+            line-height: 1.4;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .alt-btn:hover:not(:disabled) {
+            background: rgba(255,255,255,0.13);
+            border-color: rgba(255,255,255,0.35);
+            transform: translateY(-2px);
+        }
+        .alt-btn.selected {
+            border-color: var(--orange);
+            background: rgba(232,93,4,0.15);
+        }
+        .alt-btn.correct {
+            border-color: #48c774;
+            background: rgba(72,199,116,0.2);
+            color: #48c774;
+        }
+        .alt-btn.wrong {
+            border-color: #ff4444;
+            background: rgba(255,68,68,0.15);
+            color: #ff6666;
+        }
+        .alt-letra {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .alt-btn:nth-child(1) .alt-letra { background: rgba(100,220,140,0.25); color: #48c774; }
+        .alt-btn:nth-child(2) .alt-letra { background: rgba(232,93,4,0.25);    color: var(--orange); }
+        .alt-btn:nth-child(3) .alt-letra { background: rgba(255,200,50,0.25);   color: #ffd166; }
+        .alt-btn:nth-child(4) .alt-letra { background: rgba(120,150,255,0.25);  color: #90a5ff; }
+
+        /* Botões de ação */
+        .quiz-actions {
+            display: flex;
+            gap: 1rem;
+            width: 100%;
+            justify-content: center;
+        }
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 28px;
+            font-family: 'Pixelify Sans', sans-serif;
+            font-size: 13px;
+            letter-spacing: 2px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.25s;
+            border: 2px solid;
+        }
+        .action-btn.pausar {
+            background: transparent;
+            border-color: var(--white-15);
+            color: var(--white-70);
+        }
+        .action-btn.pausar:hover { border-color: var(--white); color: var(--white); }
+        .action-btn.verificar {
+            background: var(--orange);
+            border-color: var(--orange);
+            color: var(--white);
+            box-shadow: 0 0 20px var(--orange-glow);
+        }
+        .action-btn.verificar:hover { background: transparent; color: var(--orange); }
+        .action-btn .btn-icon { font-size: 18px; }
+
+        /* Badge topo */
+        .version-badge {
+            position: fixed;
+            top: 1.5rem;
+            left: 2rem;
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: var(--orange);
+            z-index: 10;
+        }
+
+        /* Responsive */
+        @media(max-width: 600px){
+            .alternativas-grid { grid-template-columns: 1fr; }
+            #telaQuiz { padding: 1rem; gap: 1rem; }
+            .question-bubble { padding: 1rem 1.2rem; }
+            .defeat-btns { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Partículas -->
+<div class="particles">
+    <div class="particle"></div><div class="particle"></div>
+    <div class="particle"></div><div class="particle"></div>
+    <div class="particle"></div><div class="particle"></div>
+</div>
+
+<div class="version-badge">VERSÃO 3.0 · COP30</div>
+
+<!-- ── TELA DE CONTAGEM REGRESSIVA ── -->
+<div id="telaContagem" class="overlay-screen active">
+    <div class="contagem-num" id="contagemNum">3</div>
+    <div class="contagem-label">Prepare-se!</div>
+    <button class="btn-jogar-agora" id="btnJogarAgora" style="display:none" onclick="iniciarManual()">
+        <span class="leaf">🌿</span> JOGAR AGORA!
+    </button>
+</div>
+
+<!-- ── TELA DE PAUSA ── -->
+<div id="telaPausa" class="overlay-screen">
+    <div class="pause-card">
+        <div class="pause-emoji">⏸️</div>
+        <div class="pause-title">PAUSA<span>.</span></div>
+        <div class="pause-btns">
+            <button class="pause-btn" onclick="retomarQuiz()">
+                <span class="icon">▶️</span> RETOMAR
+            </button>
+            <button class="pause-btn" onclick="recomecarQuiz()">
+                <span class="icon">🔄</span> RECOMEÇAR
+            </button>
+            <button class="pause-btn danger" onclick="sairQuiz()">
+                <span class="icon">🚪</span> SAIR
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ── TELA DE DERROTA ── -->
+<div id="telaDerrota" class="overlay-screen">
+    <div class="defeat-rain"></div>
+    <div class="defeat-card">
+        <div class="defeat-emoji">🌧️</div>
+        <div class="defeat-title">GAME OVER</div>
+        <div class="defeat-score">
+            Você acertou
+            <strong id="derrotaAcertos">0 / 10</strong>
+        </div>
+        <p style="font-size:13px;color:rgba(255,255,255,0.45);letter-spacing:1px;max-width:260px">
+            O planeta precisa de você. Estude mais sobre descarbonização e tente novamente!
+        </p>
+        <div class="defeat-btns">
+            <button class="result-btn primary" onclick="recomecarQuiz()">TENTAR NOVAMENTE</button>
+            <button class="result-btn secondary" onclick="sairQuiz()">SAIR</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── TELA DE SUCESSO ── -->
+<div id="telaSucesso" class="overlay-screen">
+    <div class="success-card">
+        <div class="success-emoji">🌿</div>
+        <div class="success-title">VOCÊ VENCEU!</div>
+        <div class="success-score">
+            Pontuação final
+            <strong id="sucessoAcertos">10 / 10</strong>
+        </div>
+        <p style="font-size:13px;color:rgba(255,255,255,0.5);letter-spacing:1px;max-width:280px;margin-top:0.25rem">
+            Parabéns! Você é um agente da descarbonização. O Brasil agradece! 🇧🇷
+        </p>
+        <div class="defeat-btns" style="margin-top:0.5rem">
+            <button class="result-btn primary" onclick="recomecarQuiz()">JOGAR NOVAMENTE</button>
+            <button class="result-btn secondary" onclick="sairQuiz()">INÍCIO</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── QUIZ ── -->
+<div id="telaQuiz">
+
+    <!-- Cabeçalho -->
+    <div class="quiz-header">
+        <div class="timer-wrap">
+            <svg class="timer-svg" width="56" height="56" viewBox="0 0 56 56">
+                <circle class="timer-track" cx="28" cy="28" r="22"/>
+                <circle class="timer-ring"  cx="28" cy="28" r="22" id="timerRing"/>
+            </svg>
+            <div class="timer-text" id="timerText">30</div>
+        </div>
+        <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+        </div>
+        <div class="question-counter" id="questionCounter">1 / 10</div>
+    </div>
+
+    <!-- Balão da pergunta -->
+    <div class="question-bubble">
+        <div class="question-meta">
+            <span class="question-nivel" id="questionNivel">FÁCIL</span>
+            <span class="question-num" id="questionNum">QUESTÃO 01</span>
+        </div>
+        <div class="question-text" id="questionText">
+            Qual é a principal meta do Brasil na COP30 em relação à descarbonização industrial?
+        </div>
+    </div>
+
+    <!-- Alternativas -->
+    <div class="alternativas-grid" id="alternativasGrid">
+        <!-- Gerado via JS -->
+    </div>
+
+    <!-- Ações -->
+    <div class="quiz-actions">
+        <button class="action-btn pausar" onclick="pausarQuiz()">
+            <span class="btn-icon">⏸</span> PAUSAR
+        </button>
+        <button class="action-btn verificar" id="btnVerificar" onclick="verificarResposta()">
+            <span class="btn-icon">⚡</span> VERIFICAR
+        </button>
+    </div>
+
+</div>
+
+<script>
+// ── BANCO DE PERGUNTAS ──────────────────────────────────────────────
+const perguntas = [
+    {
+        nivel: 'FÁCIL',
+        texto: 'O que significa "descarbonização" no contexto industrial?',
+        alternativas: [
+            'Remover o carbono dos aços',
+            'Reduzir emissões de CO₂ nos processos produtivos',
+            'Aumentar o uso de carvão mineral',
+            'Filtrar o ar das fábricas'
+        ],
+        correta: 1
+    },
+    {
+        nivel: 'FÁCIL',
+        texto: 'Qual evento climático global ocorre em Belém em 2025 e impulsiona o debate sobre descarbonização no Brasil?',
+        alternativas: [
+            'Rio+30',
+            'G20 Ambiental',
+            'COP30',
+            'Cúpula do Clima da ONU'
+        ],
+        correta: 2
+    },
+    {
+        nivel: 'MÉDIO',
+        texto: 'Qual setor brasileiro emite mais gases de efeito estufa?',
+        alternativas: [
+            'Indústria siderúrgica',
+            'Transporte rodoviário',
+            'Agropecuária',
+            'Geração de energia elétrica'
+        ],
+        correta: 2
+    },
+    {
+        nivel: 'MÉDIO',
+        texto: 'O que é o "Net Zero" ou neutralidade de carbono?',
+        alternativas: [
+            'Usar somente energia solar',
+            'Equilibrar emissões e remoções de CO₂',
+            'Zerar toda a produção industrial',
+            'Criar uma nova moeda verde'
+        ],
+        correta: 1
+    },
+    {
+        nivel: 'MÉDIO',
+        texto: 'Qual fonte de energia é predominante na matriz elétrica brasileira?',
+        alternativas: [
+            'Energia solar fotovoltaica',
+            'Energia nuclear',
+            'Energia hidrelétrica',
+            'Gás natural'
+        ],
+        correta: 2
+    },
+    {
+        nivel: 'DIFÍCIL',
+        texto: 'Qual tecnologia é apontada como chave para descarbonizar a indústria pesada, como cimento e aço?',
+        alternativas: [
+            'Captura e Armazenamento de Carbono (CCS)',
+            'Painéis solares residenciais',
+            'Biogás veicular',
+            'Energia das marés'
+        ],
+        correta: 0
+    },
+    {
+        nivel: 'DIFÍCIL',
+        texto: 'O hidrogênio verde é produzido a partir de qual processo?',
+        alternativas: [
+            'Reforma do gás natural com captura',
+            'Eletrólise da água com energia renovável',
+            'Gaseificação de biomassa',
+            'Fisão nuclear'
+        ],
+        correta: 1
+    },
+    {
+        nivel: 'DIFÍCIL',
+        texto: 'Qual sigla representa o compromisso nacional de redução de emissões enviado ao Acordo de Paris?',
+        alternativas: [
+            'PPA',
+            'NDC',
+            'ESG',
+            'IPCC'
+        ],
+        correta: 1
+    },
+    {
+        nivel: 'EXPERT',
+        texto: 'O programa RenovaBio tem como objetivo principal:',
+        alternativas: [
+            'Financiar obras de saneamento',
+            'Ampliar o uso de biocombustíveis e reduzir emissões no setor de transportes',
+            'Criar reservas de carbono na Amazônia',
+            'Regular o preço do petróleo no Brasil'
+        ],
+        correta: 1
+    },
+    {
+        nivel: 'EXPERT',
+        texto: 'Qual órgão brasileiro é responsável pelo inventário nacional de emissões de GEE?',
+        alternativas: [
+            'IBAMA',
+            'ANEEL',
+            'MCTI (Ministério da Ciência, Tecnologia e Inovação)',
+            'Petrobras'
+        ],
+        correta: 2
+    }
+];
+
+// ── ESTADO DO JOGO ──────────────────────────────────────────────────
+let questaoAtual = 0;
+let acertos = 0;
+let selecionada = null;
+let timerInterval = null;
+let tempoRestante = 30;
+let emPausa = false;
+const TEMPO_POR_QUESTAO = 30;
+const LETRAS = ['A','B','C','D'];
+
+// ── REFERÊNCIAS ─────────────────────────────────────────────────────
+const $telaContagem   = document.getElementById('telaContagem');
+const $telaPausa      = document.getElementById('telaPausa');
+const $telaDerrota    = document.getElementById('telaDerrota');
+const $telaSucesso    = document.getElementById('telaSucesso');
+const $contagemNum    = document.getElementById('contagemNum');
+const $btnJogarAgora  = document.getElementById('btnJogarAgora');
+const $timerText      = document.getElementById('timerText');
+const $timerRing      = document.getElementById('timerRing');
+const $progressFill   = document.getElementById('progressFill');
+const $questionCounter= document.getElementById('questionCounter');
+const $questionNivel  = document.getElementById('questionNivel');
+const $questionNum    = document.getElementById('questionNum');
+const $questionText   = document.getElementById('questionText');
+const $grid           = document.getElementById('alternativasGrid');
+const $btnVerificar   = document.getElementById('btnVerificar');
+
+// ── INICIALIZAÇÃO ───────────────────────────────────────────────────
+window.onload = () => iniciarContagem();
+
+function iniciarContagem() {
+    mostrar($telaContagem);
+    let c = 3;
+    $contagemNum.textContent = c;
+    $btnJogarAgora.style.display = 'none';
+
+    const iv = setInterval(() => {
+        c--;
+        if (c <= 0) {
+            clearInterval(iv);
+            $contagemNum.textContent = '🌿';
+            $btnJogarAgora.style.display = 'flex';
+        } else {
+            $contagemNum.textContent = c;
+            $contagemNum.style.animation = 'none';
+            requestAnimationFrame(() => { $contagemNum.style.animation = 'pulseBig 0.6s ease-in-out'; });
+        }
+    }, 1000);
+}
+
+function iniciarManual() {
+    esconder($telaContagem);
+    questaoAtual = 0; acertos = 0;
+    carregarQuestao();
+}
+
+// ── QUESTÃO ─────────────────────────────────────────────────────────
+function carregarQuestao() {
+    const q = perguntas[questaoAtual];
+    selecionada = null;
+
+    // Progresso
+    const pct = (questaoAtual / perguntas.length) * 100;
+    $progressFill.style.width = pct + '%';
+    $questionCounter.textContent = `${questaoAtual + 1} / ${perguntas.length}`;
+    $questionNivel.textContent   = q.nivel;
+    $questionNum.textContent     = `QUESTÃO ${String(questaoAtual + 1).padStart(2,'0')}`;
+    $questionText.textContent    = q.texto;
+
+    // Alternativas
+    $grid.innerHTML = '';
+    q.alternativas.forEach((alt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'alt-btn';
+        btn.innerHTML = `<span class="alt-letra">${LETRAS[i]}</span><span>${alt}</span>`;
+        btn.onclick = () => selecionarAlternativa(i, btn);
+        $grid.appendChild(btn);
+    });
+
+    $btnVerificar.disabled = false;
+    iniciarTimer();
+}
+
+function selecionarAlternativa(idx, btn) {
+    document.querySelectorAll('.alt-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selecionada = idx;
+}
+
+// ── TIMER ────────────────────────────────────────────────────────────
+function iniciarTimer() {
+    clearInterval(timerInterval);
+    tempoRestante = TEMPO_POR_QUESTAO;
+    atualizarTimer();
+
+    timerInterval = setInterval(() => {
+        if (emPausa) return;
+        tempoRestante--;
+        atualizarTimer();
+        if (tempoRestante <= 0) {
+            clearInterval(timerInterval);
+            tempoEsgotado();
+        }
+    }, 1000);
+}
+
+function atualizarTimer() {
+    const circum = 138;
+    const offset = circum - (tempoRestante / TEMPO_POR_QUESTAO) * circum;
+    $timerRing.style.strokeDashoffset = offset;
+    $timerText.textContent = tempoRestante;
+
+    const warn = tempoRestante <= 8;
+    $timerRing.classList.toggle('warn', warn);
+    $timerText.classList.toggle('warn', warn);
+}
+
+function tempoEsgotado() {
+    document.querySelectorAll('.alt-btn').forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === perguntas[questaoAtual].correta) btn.classList.add('correct');
+    });
+    setTimeout(proximaQuestao, 1800);
+}
+
+// ── VERIFICAR ────────────────────────────────────────────────────────
+function verificarResposta() {
+    if (selecionada === null) return;
+    clearInterval(timerInterval);
+    $btnVerificar.disabled = true;
+
+    const correta = perguntas[questaoAtual].correta;
+    document.querySelectorAll('.alt-btn').forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === correta)    btn.classList.add('correct');
+        else if (i === selecionada) btn.classList.add('wrong');
+    });
+
+    if (selecionada === correta) acertos++;
+    setTimeout(proximaQuestao, 1600);
+}
+
+function proximaQuestao() {
+    questaoAtual++;
+    if (questaoAtual >= perguntas.length) {
+        finalizarQuiz();
+    } else {
+        carregarQuestao();
+    }
+}
+
+function finalizarQuiz() {
+    clearInterval(timerInterval);
+    const txt = `${acertos} / ${perguntas.length}`;
+    if (acertos >= Math.ceil(perguntas.length * 0.6)) {
+        document.getElementById('sucessoAcertos').textContent = txt;
+        mostrar($telaSucesso);
+    } else {
+        document.getElementById('derrotaAcertos').textContent = txt;
+        mostrar($telaDerrota);
+    }
+}
+
+// ── PAUSA ────────────────────────────────────────────────────────────
+function pausarQuiz()   { emPausa = true;  mostrar($telaPausa); }
+function retomarQuiz()  { emPausa = false; esconder($telaPausa); }
+function recomecarQuiz(){ esconder($telaDerrota); esconder($telaSucesso); esconder($telaPausa); iniciarContagem(); }
+function sairQuiz()     { window.location.href = '/'; }
+
+// ── HELPERS ──────────────────────────────────────────────────────────
+function mostrar(el)   { el.classList.add('active'); }
+function esconder(el)  { el.classList.remove('active'); }
+</script>
+</body>
+</html>
